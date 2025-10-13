@@ -12,8 +12,7 @@ We evaluate on two datasets. First, an IMO Shortlist–based corpus of 90 Gemini
 
 ### Results summary
 
-The single‑turn grader shows reasonable correlation but tends to be optimistic on low and partially correct solutions. Using clustered reference solutions and problem‑specific rubrics achieves higher agreement with human grades across correlation, absolute error, near‑miss rates (off‑by‑1/2), and agreement metrics (QWK, AC2). Confusion matrices make the difference clear: mass moves toward the diagonal once reference solutions and rubrics are used.
-
+The single‑turn grader shows reasonable correlation but tends to be optimistic on low and partially correct solutions. Using clustered reference solutions and problem‑specific rubrics achieves higher agreement with human grades across correlation, absolute error, near‑miss rates (off‑by‑1/2), and agreement metrics (QWK, AC2). 
 MathArena (0–7):
 
 | Method | r ↑ | ρ ↑ | MAE ↓ | RMSE ↓ | QWK ↑ | Off1 ↑ | Off2 ↑ | AC2 ↑ |
@@ -36,10 +35,6 @@ IMO Shortlist (mapped to 0–7):
 | 5‑step (Milestones) | 0.73 | 0.72 | 1.20 | 1.80 | 0.71 | 0.68 | 0.86 | 0.77 |
 | 5‑step (Hybrid) | 0.66 | 0.65 | 1.36 | 1.97 | 0.64 | 0.63 | 0.80 | 0.71 |
 
-The figures below illustrate the effect:
-- MathArena (single‑turn) confusion: ![](Figures/confusion_normalized_gemini_pro_math_arena_absolute_grade_with_tags_math_arena_results.png)
-- IMO Shortlist (single‑turn) confusion: ![](Figures/confusion_normalized_gemini_pro_absolute_grade_no_tags_intermediate_results.png)
-- Optional dataset snapshots: ![](Figures/error_frequencies.png) ![](Figures/labels_distribution.png) ![](Figures/topic_distribution.png) ![](Figures/grades_hist.png)
 
 ### How it works
 
