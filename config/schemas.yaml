@@ -1,0 +1,599 @@
+# JSON Schema Definitions for Agentic Grader
+# This file contains all structured output schemas used by different LLM modules
+#
+# IMPORTANT: This is the SINGLE SOURCE OF TRUTH for all LLM response schemas.
+# Do NOT duplicate these schemas in individual config files.
+#
+# To add a new schema:
+# 1. Add the schema definition here under the 'schemas' section
+# 2. Make sure your LLM module uses the schema selection pattern:
+#    ```python
+#    if 'schemas' in self.full_config and 'your_schema_name' in self.full_config['schemas']:
+#        schema = self.full_config['schemas']['your_schema_name']
+#    else:
+#        schema = api_config.get('structured_output')  # fallback
+#    ```
+# 3. Ensure the schema matches the JSON structure expected by your prompt file
+#
+# Schema naming convention: Use lowercase with underscores, matching the prompt purpose
+# Example: error_analysis_with_score, relative_grader, clustering, etc.
+#
+# This file uses YAML anchors (&) and aliases (*) to eliminate redundancy:
+# - &anchor_name defines a reusable component
+# - *anchor_name references the component
+# - <<: *anchor_name merges the component into the current object
+
+# Common schema components (using YAML anchors for reuse)
+_common_components:
+  # Standard score/justification response (used by relative_grader, strict_grader)
+  score_justification_schema: &score_justification_schema
+    type: "object"
+    properties:
+      score:
+        type: "integer"
+        minimum: 0
+        maximum: 7
+      justification:
+        type: "string"
+    required: ["score", "justification"]
+    additionalProperties: false
+
+  # Standard olympiad assessment (used by absolute_grader, relative_grader_without_rubrics, three_stage)
+  olympiad_assessment_schema: &olympiad_assessment_schema
+    type: "object"
+    properties:
+      overall_assessment:
+        type: "object"
+        properties:
+          score:
+            type: "integer"
+            minimum: 0
+            maximum: 7
+          rationale:
+            type: "string"
+        required: ["score", "rationale"]
+      step_by_step_analysis:
+        type: "array"
+        items:
+          type: "string"
+      identified_errors:
+        type: "array"
+        items:
+          type: "object"
+          properties:
+            type:
+              type: "string"
+            description:
+              type: "string"
+            location:
+              type: "string"
+          required: ["type", "description", "location"]
+      clarity_structure_notation:
+        type: "string"
+      constructive_feedback:
+        type: "string"
+    required: ["overall_assessment", "step_by_step_analysis", "identified_errors", "clarity_structure_notation", "constructive_feedback"]
+
+  # Error object structure (reused across all error analysis schemas)
+  error_object: &error_object
+    type: "object"
+    properties:
+      error_number:
+        type: "integer"
+      error_type:
+        type: "string"
+      location:
+        type: "string"
+      tagged_statement:
+        type: "string"
+      explanation:
+        type: "string"
+      mathematical_context:
+        type: "string"
+    required: ["error_number", "error_type", "location", "tagged_statement", "explanation", "mathematical_context"]
+
+  # Additional untagged error object
+  additional_error_object: &additional_error_object
+    type: "object"
+    properties:
+      error_number:
+        type: "integer"
+      error_type:
+        type: "string"
+      location:
+        type: "string"
+      similar_to_tagged_error:
+        type: "string"
+      description:
+        type: "string"
+      impact:
+        type: "string"
+    required: ["error_number", "error_type", "location", "similar_to_tagged_error", "description", "impact"]
+
+  # Independent untagged error object
+  independent_error_object: &independent_error_object
+    type: "object"
+    properties:
+      error_number:
+        type: "integer"
+      error_type:
+        type: "string"
+      location:
+        type: "string"
+      description:
+        type: "string"
+      explanation:
+        type: "string"
+      mathematical_context:
+        type: "string"
+    required: ["error_number", "error_type", "location", "description", "explanation", "mathematical_context"]
+
+  # Common error arrays (used by all error analysis schemas)
+  error_arrays: &error_arrays
+    tagged_errors:
+      type: "array"
+      items: *error_object
+    additional_untagged_errors:
+      type: "array"
+      items: *additional_error_object
+    independent_untagged_errors:
+      type: "array"
+      items: *independent_error_object
+
+  # Comprehensive olympiad grading assessment (used by relative_grader)
+  comprehensive_olympiad_assessment_schema: &comprehensive_olympiad_assessment_schema
+    type: "object"
+    properties:
+      overall_assessment:
+        type: "object"
+        properties:
+          score:
+            type: "integer"
+            minimum: 0
+            maximum: 7
+          rationale:
+            type: "string"
+        required: ["score", "rationale"]
+      step_by_step_analysis:
+        type: "array"
+        items:
+          type: "string"
+      identified_errors:
+        type: "array"
+        items:
+          type: "object"
+          properties:
+            type:
+              type: "string"
+            description:
+              type: "string"
+            location:
+              type: "string"
+          required: ["type", "description", "location"]
+      clarity_structure_notation:
+        type: "string"
+      constructive_feedback:
+        type: "string"
+    required: ["overall_assessment", "step_by_step_analysis", "identified_errors", "clarity_structure_notation", "constructive_feedback"]
+
+  # Explicit error analysis grading schema (matches relative_grader_with_explicit_error_analysis.MD)
+  explicit_error_analysis_schema: &explicit_error_analysis_schema
+    type: "object"
+    properties:
+      overall_assessment:
+        type: "object"
+        properties:
+          score:
+            type: "integer"
+            minimum: 0
+            maximum: 7
+          rationale:
+            type: "string"
+        required: ["score", "rationale"]
+      solution_structure_analysis:
+        type: "string"
+      substep_error_analysis:
+        type: "array"
+        items:
+          type: "object"
+          properties:
+            type:
+              type: "string"
+            description:
+              type: "string"
+            location:
+              type: "string"
+          required: ["type", "description", "location"]
+      cross_solution_consistency:
+        type: "string"
+      error_propagation_analysis:
+        type: "string"
+      rubric_milestone_assessment:
+        type: "string"
+      clarity_structure_notation:
+        type: "string"
+      constructive_feedback:
+        type: "string"
+    required: ["overall_assessment", "solution_structure_analysis", "substep_error_analysis", "cross_solution_consistency", "error_propagation_analysis", "rubric_milestone_assessment", "clarity_structure_notation", "constructive_feedback"]
+
+schemas:
+  # Schema for relative grading (matches relative_grader.MD)
+  relative_grader:
+    response_mime_type: "application/json"
+    response_schema: *comprehensive_olympiad_assessment_schema
+  
+  # Schema for strict grading (matches strict_grader.MD - identical to relative_grader)
+  strict_grader:
+    response_mime_type: "application/json"
+    response_schema: *comprehensive_olympiad_assessment_schema
+  
+  # Schema for relative grading without rubrics (matches relative_grader_without_rubrics.MD)
+  relative_grader_without_rubrics:
+    response_mime_type: "application/json"
+    response_schema: *olympiad_assessment_schema
+
+  # Schema for clustering (matches solution_clustering.MD)
+  clustering:
+    response_mime_type: "application/json"
+    response_schema:
+      type: "array"
+      items:
+        type: "object"
+        properties:
+          class_id:
+            type: "string"
+          main_steps:
+            type: "array"
+            items:
+              type: "string"
+          representative_solution:
+            type: "string"
+        required: ["class_id", "main_steps", "representative_solution"]
+  
+  # Schema for similarity assessment (matches similarity_assessment.MD)
+  similarity:
+    response_mime_type: "application/json"
+    response_schema:
+      type: "object"
+      properties:
+        closest_rep_id:
+          type: "string"
+        justification:
+          type: "string"
+      required: ["closest_rep_id", "justification"]
+
+  # Schema for absolute grading (matches absolute_grader.MD)
+  absolute_grader:
+    response_mime_type: "application/json"
+    response_schema: *olympiad_assessment_schema
+
+  absolute_grade:
+    response_mime_type: "application/json"
+    response_schema: *olympiad_assessment_schema
+
+  
+  absolute_grading:
+    response_mime_type: "application/json"
+    response_schema: *olympiad_assessment_schema
+
+  # Schema for error analysis with score (matches error_explanation_with_score.MD)
+  error_analysis_with_score:
+    response_mime_type: "application/json"
+    response_schema:
+      type: "object"
+      properties:
+        <<: *error_arrays
+        overall_assessment:
+          type: "object"
+          properties:
+            inferred_correctness_score:
+              type: "string"
+            justification_for_score:
+              type: "string"
+            key_issues_summary:
+              type: "array"
+              items:
+                type: "string"
+            comments_verification:
+              type: "string"
+          required: ["inferred_correctness_score", "justification_for_score", "key_issues_summary", "comments_verification"]
+      required: ["tagged_errors", "additional_untagged_errors", "independent_untagged_errors", "overall_assessment"]
+
+  # Schema for error analysis with inferred label (matches error_explanation_inferred_label.MD)
+  error_analysis_inferred_label:
+    response_mime_type: "application/json"
+    response_schema:
+      type: "object"
+      properties:
+        <<: *error_arrays
+        overall_assessment:
+          type: "object"
+          properties:
+            inferred_correctness_label:
+              type: "string"
+            justification_for_label:
+              type: "string"
+            key_issues_summary:
+              type: "array"
+              items:
+                type: "string"
+            comments_verification:
+              type: "string"
+          required: ["inferred_correctness_label", "justification_for_label", "key_issues_summary", "comments_verification"]
+      required: ["tagged_errors", "additional_untagged_errors", "independent_untagged_errors", "overall_assessment"]
+
+  # Schema for error analysis with label verification (matches error_explanation_with_label.MD)
+  error_analysis_with_label:
+    response_mime_type: "application/json"
+    response_schema:
+      type: "object"
+      properties:
+        <<: *error_arrays
+        overall_assessment:
+          type: "object"
+          properties:
+            correctness_alignment:
+              type: "string"
+            key_issues_summary:
+              type: "array"
+              items:
+                type: "string"
+            comments_verification:
+              type: "string"
+          required: ["correctness_alignment", "key_issues_summary", "comments_verification"]
+      required: ["tagged_errors", "additional_untagged_errors", "independent_untagged_errors", "overall_assessment"]
+
+  # Schema for explicit error analysis grading (matches relative_grader_with_explicit_error_analysis.MD)
+  explicit_error_analysis:
+    response_mime_type: "application/json"
+    response_schema: *explicit_error_analysis_schema
+
+  # Schema for error propagation analysis (matches error_propagation_analysis.MD)
+  error_propagation_analysis:
+    response_mime_type: "application/json"
+    response_schema:
+      type: "object"
+      properties:
+        solution_structure:
+          type: "object"
+          properties:
+            main_steps:
+              type: "array"
+              items:
+                type: "object"
+                properties:
+                  step_number: {type: "integer"}
+                  description: {type: "string"}
+                  substeps: {type: "array", items: {type: "string"}}
+                  logical_validity: {type: "string"}
+                required: ["step_number", "description", "substeps", "logical_validity"]
+            overall_structure_assessment: {type: "string"}
+          required: ["main_steps", "overall_structure_assessment"]
+        identified_errors:
+          type: "array"
+          items:
+            type: "object"
+            properties:
+              error_id: {type: "string"}
+              type: {type: "array", items: {type: "string"}}
+              location: {type: "string"}
+              description: {type: "string"}
+              severity: {type: "string"}
+            required: ["error_id", "type", "location", "description", "severity"]
+        cross_solution_consistency:
+          type: "object"
+          properties:
+            reference_key_facts: {type: "array", items: {type: "string"}}
+            contradictions_found:
+              type: "array"
+              items:
+                type: "object"
+                properties:
+                  student_claim: {type: "string"}
+                  reference_fact: {type: "string"}
+                  explanation: {type: "string"}
+                required: ["student_claim", "reference_fact", "explanation"]
+          required: ["reference_key_facts", "contradictions_found"]
+        error_propagation:
+          type: "array"
+          items:
+            type: "object"
+            properties:
+              propagation_chain: {type: "string"}
+              impact_description: {type: "string"}
+              final_outcome: {type: "string"}
+            required: ["propagation_chain", "impact_description", "final_outcome"]
+        analysis_summary: {type: "string"}
+      required: ["solution_structure", "identified_errors", "cross_solution_consistency", "error_propagation", "analysis_summary"]
+
+  # Schema for grading with error analysis input (matches relative_grader_with_error_analysis_input.MD)
+  grading_with_error_analysis:
+    response_mime_type: "application/json"
+    response_schema:
+      type: "object"
+      properties:
+        final_score:
+          type: "object"
+          properties:
+            points: {type: "integer", minimum: 0, maximum: 7}
+            rationale: {type: "string"}
+          required: ["points", "rationale"]
+        rubric_milestone_analysis:
+          type: "array"
+          items:
+            type: "object"
+            properties:
+              milestone_description: {type: "string"}
+              points_possible: {type: "integer"}
+              points_awarded: {type: "integer"}
+              justification: {type: "string"}
+              relevant_errors: {type: "array", items: {type: "string"}}
+              error_impact: {type: "string"}
+            required: ["milestone_description", "points_possible", "points_awarded", "justification", "relevant_errors", "error_impact"]
+        partial_credit_decisions:
+          type: "array"
+          items:
+            type: "object"
+            properties:
+              component: {type: "string"}
+              full_credit_requirement: {type: "string"}
+              student_achievement: {type: "string"}
+              credit_awarded: {type: "string"}
+              error_impact: {type: "string"}
+            required: ["component", "full_credit_requirement", "student_achievement", "credit_awarded", "error_impact"]
+        alternative_approach_evaluation:
+          type: "object"
+          properties:
+            alternative_detected: {type: "boolean"}
+            approach_description: {type: "string"}
+            equivalence_assessment: {type: "string"}
+            credit_decision: {type: "string"}
+          required: ["alternative_detected", "approach_description", "equivalence_assessment", "credit_decision"]
+        error_analysis_integration: {type: "string"}
+        constructive_feedback: {type: "string"}
+      required: ["final_score", "rubric_milestone_analysis", "partial_credit_decisions", "alternative_approach_evaluation", "error_analysis_integration", "constructive_feedback"]
+
+  # Meta-Grader Schema - Comprehensive synthesis of multiple grading results
+  meta_grader:
+    response_schema:
+      type: "object"
+      properties:
+        meta_analysis:
+          type: "object"
+          properties:
+            score_reconciliation:
+              type: "object"
+              properties:
+                method_scores:
+                  type: "object"
+                  additionalProperties:
+                    type: "object"
+                    properties:
+                      score: {type: "number"}
+                      key_reasoning: {type: "string"}
+                      strengths: {type: "array", items: {type: "string"}}
+                      weaknesses: {type: "array", items: {type: "string"}}
+                score_variance_explanation: {type: "string"}
+                consensus_level: {type: "string", enum: ["High", "Medium", "Low"]}
+                reconciliation_reasoning: {type: "string"}
+              required: ["method_scores", "score_variance_explanation", "consensus_level", "reconciliation_reasoning"]
+            milestone_validation:
+              type: "object"
+              properties:
+                agreed_achievements:
+                  type: "array"
+                  items:
+                    type: "object"
+                    properties:
+                      milestone: {type: "string"}
+                      points_deserved: {type: "number"}
+                      evidence: {type: "string"}
+                disputed_achievements:
+                  type: "array"
+                  items:
+                    type: "object"
+                    properties:
+                      milestone: {type: "string"}
+                      method_disagreement: {type: "string"}
+                      resolution: {type: "string"}
+                overlooked_elements: {type: "array", items: {type: "string"}}
+              required: ["agreed_achievements", "disputed_achievements", "overlooked_elements"]
+            error_validation:
+              type: "object"
+              properties:
+                confirmed_errors:
+                  type: "array"
+                  items:
+                    type: "object"
+                    properties:
+                      error_id: {type: "string"}
+                      severity_assessment: {type: "string", enum: ["Confirmed", "Overrated", "Underrated"]}
+                      actual_impact: {type: "string"}
+                disputed_errors: {type: "array", items: {type: "string"}}
+                additional_issues: {type: "array", items: {type: "string"}}
+              required: ["confirmed_errors", "disputed_errors", "additional_issues"]
+          required: ["score_reconciliation", "milestone_validation", "error_validation"]
+        critical_review:
+          type: "object"
+          properties:
+            mathematical_correctness:
+              type: "object"
+              properties:
+                overall_assessment: {type: "string"}
+                verified_claims: {type: "array", items: {type: "string"}}
+                problematic_claims: {type: "array", items: {type: "string"}}
+                logical_flow_quality: {type: "string", enum: ["Excellent", "Good", "Fair", "Poor"]}
+              required: ["overall_assessment", "verified_claims", "problematic_claims", "logical_flow_quality"]
+            solution_quality:
+              type: "object"
+              properties:
+                organization: {type: "string"}
+                clarity: {type: "string"}
+                rigor: {type: "string"}
+                completeness: {type: "string"}
+              required: ["organization", "clarity", "rigor", "completeness"]
+            strategic_assessment:
+              type: "object"
+              properties:
+                approach_evaluation: {type: "string"}
+                efficiency: {type: "string"}
+                creativity_insights: {type: "string"}
+                missed_opportunities: {type: "array", items: {type: "string"}}
+              required: ["approach_evaluation", "efficiency", "creativity_insights", "missed_opportunities"]
+          required: ["mathematical_correctness", "solution_quality", "strategic_assessment"]
+        final_assessment:
+          type: "object"
+          properties:
+            score:
+              type: "number"
+              minimum: 0
+              maximum: 7
+            confidence_level: {type: "string", enum: ["High", "Medium", "Low"]}
+            grade: {type: "string", enum: ["A+", "A", "A-", "B+", "B", "B-", "C+", "C", "C-", "D", "F"]}
+            primary_justification: {type: "string"}
+            score_breakdown:
+              type: "object"
+              properties:
+                earned_points:
+                  type: "array"
+                  items:
+                    type: "object"
+                    properties:
+                      component: {type: "string"}
+                      points: {type: "number"}
+                      justification: {type: "string"}
+                lost_points:
+                  type: "array"
+                  items:
+                    type: "object"
+                    properties:
+                      component: {type: "string"}
+                      points: {type: "number"}
+                      reason: {type: "string"}
+              required: ["earned_points", "lost_points"]
+          required: ["score", "confidence_level", "grade", "primary_justification", "score_breakdown"]
+        integrated_feedback:
+          type: "object"
+          properties:
+            summary: {type: "string"}
+            strengths: {type: "array", items: {type: "string"}}
+            areas_for_improvement: {type: "array", items: {type: "string"}}
+            specific_corrections:
+              type: "array"
+              items:
+                type: "object"
+                properties:
+                  location: {type: "string"}
+                  issue: {type: "string"}
+                  suggestion: {type: "string"}
+            learning_recommendations: {type: "array", items: {type: "string"}}
+          required: ["summary", "strengths", "areas_for_improvement", "specific_corrections", "learning_recommendations"]
+        meta_grader_notes:
+          type: "object"
+          properties:
+            methodology: {type: "string"}
+            key_decision_points: {type: "array", items: {type: "string"}}
+            limitations: {type: "array", items: {type: "string"}}
+            confidence_factors: {type: "array", items: {type: "string"}}
+          required: ["methodology", "key_decision_points", "limitations", "confidence_factors"]
+      required: ["meta_analysis", "critical_review", "final_assessment", "integrated_feedback", "meta_grader_notes"] 

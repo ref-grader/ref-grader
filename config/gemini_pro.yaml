@@ -1,0 +1,87 @@
+
+defaults:
+  - _self_   # Override with model-specific settings
+
+
+remove_tags: true  # Whether to remove error tags from solutions for ablation studies
+enable_tag_validation: true
+
+
+cache:
+  enabled: true
+
+
+
+input:
+  type: directory  
+  path: problems/
+  problem_ids: []  
+  max_problems: -1  
+
+output:
+  dir: grading_results
+  pysondb_path: imo_shortlist_results.json  # PysonDB file for storing all data
+
+
+sampling:
+  enabled: true  
+  num_samples: 5  
+  temperature: 1.0
+  workflows: 
+    - absolute_grader
+    - three_stage
+    - main_5_stage
+  store_individual_samples: true 
+  compute_statistics: true  
+
+model:
+  name: gemini-2.5-pro
+  api_config:
+    thinking_budget: -1      # High-quality thinking
+    max_output_tokens: 200000
+    structured_output:
+      response_mime_type: "application/json"
+
+
+workflows:
+  main_5_stage:
+    enabled: true              # Enable for comprehensive analysis
+    configurations:
+      - solution_analysis: PLAIN
+        rubric_design: PLAIN
+        grader: EXPLICIT_ERROR_ANALYSIS
+      - solution_analysis: APPROACHABILITY
+        rubric_design: APPROACHABILITY
+        grader: EXPLICIT_ERROR_ANALYSIS
+      - solution_analysis: PLAIN
+        rubric_design: MILESTONE_BASED
+        grader: EXPLICIT_ERROR_ANALYSIS
+      - solution_analysis: APPROACHABILITY
+        rubric_design: MILESTONE_APPROACHABILITY_HYBRID
+        grader: EXPLICIT_ERROR_ANALYSIS
+    
+  
+
+  three_stage:
+    enabled: true
+    configurations:
+      - reference_selection: MOST_SIMILAR
+  absolute_grader:
+    enabled: true
+  error_analysis:
+    enabled: false
+    configurations:
+      - analysis_type: with_score
+      - analysis_type: inferred_label
+      - analysis_type: with_label
+retry:
+  _target_: tenacity.Retrying
+  stop:
+    _target_: tenacity.stop_after_attempt
+    max_attempt_number: 3
+  wait:
+    _target_: tenacity.wait_exponential
+    multiplier: 1
+    min: 2
+    max: 10
+  reraise: true

@@ -1,0 +1,18 @@
+
+
+defaults:
+  - gemini_pro
+  - _self_
+
+remove_tags: false  # Whether to remove error tags from solutions for ablation studies
+enable_tag_validation: false
+
+input:
+  type: pysondb
+  path: math_arena_results.json
+  problem_ids: []
+  max_problems: -1
+
+output:
+  dir: grading_results
+  pysondb_path: math_arena_results.json 

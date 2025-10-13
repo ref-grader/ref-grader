@@ -1,0 +1,25 @@
+dspy-ai>=2.4.0
+torch>=2.0.0
+google-generativeai>=0.3.0
+openai>=1.0.0
+pysondb>=1.6.0
+pandas>=1.5.0
+openpyxl>=3.0.0
+pymongo>=4.0.0
+hydra-core>=1.3.0
+omegaconf>=2.3.0
+typing-extensions>=4.0.0
+dataclasses>=0.6; python_version<"3.7"
+pytest>=7.0.0
+black>=22.0.0
+isort>=5.0.0
+mypy>=1.0.0 
+tenacity>=8.2.0
+dspy-ai
+pysondb
+numpy
+pandas
+scipy
+hydra-core
+openpyxl
+demjson3 
